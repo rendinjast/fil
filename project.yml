@@ -1,0 +1,78 @@
+name: Fil
+
+options:
+  bundleIdPrefix: ee.erfan
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  ChessKit:
+    url: https://github.com/chesskit-studio/chesskit-swift
+    from: 0.17.0
+
+targets:
+  FilCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: FilCore
+    dependencies:
+      - package: ChessKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ee.erfan.fil.core
+
+  Fil:
+    type: application
+    platform: macOS
+    sources:
+      - path: Fil
+    dependencies:
+      - target: FilCore
+      - package: ChessKit
+    info:
+      path: Fil/Info.plist
+      properties:
+        CFBundleName: Fil
+        CFBundleDisplayName: Fil
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+    settings:
+      base:
+        PRODUCT_NAME: Fil
+        PRODUCT_BUNDLE_IDENTIFIER: ee.erfan.fil
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
+  FilTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: FilTests
+    dependencies:
+      - target: FilCore
+      - package: ChessKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ee.erfan.fil.core-tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Fil:
+    build:
+      targets:
+        Fil: all
+    test:
+      targets:
+        - FilTests
