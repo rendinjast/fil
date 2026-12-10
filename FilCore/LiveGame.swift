@@ -25,6 +25,11 @@ public struct LiveGame: Sendable {
     public private(set) var whiteOffersDraw = false
     public private(set) var blackOffersDraw = false
 
+    /// The pieces each side has taken after each ply, so any position of the game can be shown
+    /// without replaying the moves. Index `n` holds the captures of the first `n` moves.
+    private var whiteCapturesByPly: [[Piece.Kind]] = [[]]
+    private var blackCapturesByPly: [[Piece.Kind]] = [[]]
+
     public init(full: LichessClient.GameFull, myColor: Piece.Color) {
         id = full.id
         self.myColor = myColor
@@ -165,28 +170,30 @@ public struct LiveGame: Sendable {
         return to.rank.value == (piece.color == .white ? 8 : 1)
     }
 
-    /// The pieces each side has taken, in the order they were captured.
+    /// The pieces each side has taken, in the order they were captured. `ply` limits it to the
+    /// first moves of the game, for a position being looked back at.
     public func captures(upTo ply: Int? = nil) -> (white: [Piece.Kind], black: [Piece.Kind]) {
-        var earlier = Board(position: Position(fen: initialFen) ?? .standard)
-        var white: [Piece.Kind] = []
-        var black: [Piece.Kind] = []
-
-        for move in moves.prefix(ply ?? moves.count) {
-            guard let mover = earlier.position.piece(at: move.from) else { break }
-
-            let victim = earlier.position.piece(at: move.to)
-            // A pawn that moves diagonally onto an empty square took the pawn beside it.
-            let taken = victim?.kind
-                ?? (mover.kind == .pawn && move.from.file.number != move.to.file.number ? .pawn : nil)
-
-            if let taken, victim?.color != mover.color {
-                if mover.color == .white { white.append(taken) } else { black.append(taken) }
-            }
-
-            guard earlier.apply(move) else { break }
+        let index = min(max(ply ?? moves.count, 0), moves.count)
+        guard whiteCapturesByPly.indices.contains(index), blackCapturesByPly.indices.contains(index) else {
+            return ([], [])
         }
+        return (whiteCapturesByPly[index], blackCapturesByPly[index])
+    }
 
-        return (white, black)
+    /// The piece a move takes, judged on the position before it is played.
+    private static func capture(
+        of move: UCIMove,
+        on board: Board
+    ) -> (by: Piece.Color, kind: Piece.Kind)? {
+        guard let mover = board.position.piece(at: move.from) else { return nil }
+
+        let victim = board.position.piece(at: move.to)
+        // A pawn that moves diagonally onto an empty square took the pawn beside it.
+        let taken = victim?.kind
+            ?? (mover.kind == .pawn && move.from.file.number != move.to.file.number ? .pawn : nil)
+
+        guard let taken, victim?.color != mover.color else { return nil }
+        return (mover.color, taken)
     }
 
     /// The position after the first `ply` moves, so a game can be looked back through move by move.
@@ -215,16 +222,28 @@ public struct LiveGame: Sendable {
         var rebuilt = Board(position: Position(fen: initialFen) ?? .standard)
         var sound: MoveSound?
         var wasMine: Bool?
+        var white: [Piece.Kind] = []
+        var black: [Piece.Kind] = []
+        var whiteByPly: [[Piece.Kind]] = [[]]
+        var blackByPly: [[Piece.Kind]] = [[]]
+
         for (index, move) in parsed.enumerated() {
             if index == parsed.count - 1 {
                 sound = MoveSound.of(move, on: rebuilt)
                 wasMine = rebuilt.position.piece(at: move.from)?.color == myColor
             }
+            if let capture = Self.capture(of: move, on: rebuilt) {
+                if capture.by == .white { white.append(capture.kind) } else { black.append(capture.kind) }
+            }
             rebuilt.apply(move)
+            whiteByPly.append(white)
+            blackByPly.append(black)
         }
 
         board = rebuilt
         moves = parsed
+        whiteCapturesByPly = whiteByPly
+        blackCapturesByPly = blackByPly
         lastMove = parsed.last
         lastMoveSound = sound
         lastMoveWasMine = wasMine
@@ -240,8 +259,18 @@ public struct LiveGame: Sendable {
     @discardableResult
     public mutating func playLocally(_ move: UCIMove) -> Bool {
         let sound = MoveSound.of(move, on: board)
+        let capture = Self.capture(of: move, on: board)
         guard board.apply(move) else { return false }
+
         moves.append(move)
+        var white = whiteCapturesByPly.last ?? []
+        var black = blackCapturesByPly.last ?? []
+        if let capture {
+            if capture.by == .white { white.append(capture.kind) } else { black.append(capture.kind) }
+        }
+        whiteCapturesByPly.append(white)
+        blackCapturesByPly.append(black)
+
         lastMove = move
         lastMoveSound = sound
         lastMoveWasMine = true

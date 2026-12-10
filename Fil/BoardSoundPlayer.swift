@@ -83,6 +83,14 @@ enum BoardSoundPlayer {
         }
     }
 
+    /// Starts the audio output before the first move asks for it. The output takes a few hundred
+    /// milliseconds to start and holds up whichever thread asks, so it is paid here, off the main
+    /// thread, while nothing is on screen.
+    static func prime() {
+        guard isEnabled else { return }
+        start(style.assetName(for: .move), volume: 0)
+    }
+
     private static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: SettingsKeys.boardSounds) as? Bool ?? true
     }
@@ -92,12 +100,24 @@ enum BoardSoundPlayer {
             ?? .lichess
     }
 
-    private static func playFile(named name: String) {
-        guard isEnabled,
-              let url = Bundle.main.url(forResource: name, withExtension: "mp3")
-        else { return }
+    /// Loading a file and starting it takes milliseconds, and the first sound of the process takes
+    /// a few hundred. A serial queue keeps them in order without holding up the board.
+    private static let queue = DispatchQueue(label: "ee.erfan.fil.sounds")
 
-        // A fresh sound per event, so quick moves do not cut each other off.
-        NSSound(contentsOf: url, byReference: false)?.play()
+    private static func playFile(named name: String) {
+        guard isEnabled else { return }
+        start(name, volume: 1)
+    }
+
+    private static func start(_ name: String, volume: Float) {
+        queue.async {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "mp3"),
+                  // A fresh sound per event, so quick moves do not cut each other off.
+                  let sound = NSSound(contentsOf: url, byReference: false)
+            else { return }
+
+            sound.volume = volume
+            sound.play()
+        }
     }
 }

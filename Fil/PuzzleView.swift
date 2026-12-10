@@ -78,9 +78,9 @@ struct PuzzleView: View {
 
     /// A solved puzzle moves on at once: the result shows on the next-action button and the
     /// next puzzle is already prefetched. The fetch runs in its own task rather than a task keyed
-    /// to the phase, so a phase change cannot cancel it.
+    /// to the phase, so a phase change cannot cancel it. A revealed solution stays put for review.
     private func scheduleAutoAdvance(for phase: PuzzleSession.Phase) {
-        guard autoNextPuzzle, phase == .solved else { return }
+        guard autoNextPuzzle, phase == .solved, !session.revealedSolution else { return }
         autoAdvanceTask?.cancel()
         autoAdvanceTask = Task {
             guard !Task.isCancelled, autoNextPuzzle, session.phase == .solved, !session.isLoading else { return }
@@ -196,9 +196,6 @@ struct PuzzleView: View {
     private var status: some View {
         if session.isReviewing {
             Text("Move \(session.moveNumber) of \(session.moveCount)")
-                .foregroundStyle(.secondary)
-        } else if session.isRevealingSolution {
-            Text("Showing the solution")
                 .foregroundStyle(.secondary)
         }
     }

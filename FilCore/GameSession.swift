@@ -101,7 +101,9 @@ public final class GameSession {
         actionTask = Task {
             do {
                 let game = try await client.challengeAI(token: token, level: level, timeControl: timeControl)
-                startGame(id: game.id, color: game.player, token: token)
+                // The AI challenge reply's "player" is the side to move, not this account's side,
+                // so the color is left to the gameFull player ids.
+                startGame(id: game.id, color: nil, token: token)
             } catch {
                 if !Task.isCancelled { state = .failed(error.localizedDescription) }
             }
@@ -340,13 +342,11 @@ public final class GameSession {
 
                     switch event {
                     case .full(let full):
-                        // Lichess tells the color three ways; the gameFull "player" field is the
-                        // authoritative one, the rest only back it up when it is missing.
+                        // The gameStart event and the game list carry this account's color; the
+                        // gameFull ids are the fallback when neither is known.
                         let game = LiveGame(
                             full: full,
-                            myColor: Self.color(full.player)
-                                ?? Self.color(color)
-                                ?? inferColor(full)
+                            myColor: Self.color(color) ?? inferColor(full)
                         )
                         lastState = full.state
                         clocksUpdatedAt = Date()

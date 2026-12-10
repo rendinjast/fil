@@ -48,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         makePopover()
         makeStatusItem()
         watchForMyTurn()
+        // The first sound of the process starts the audio output, which takes a few hundred
+        // milliseconds. Pay that here so it does not land on the first move.
+        BoardSoundPlayer.prime()
     }
 
     // MARK: - Menu bar icon

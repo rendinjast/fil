@@ -12,14 +12,13 @@ Play on Lichess and solve puzzles without ever leaving what you were doing.
 [![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-black)](#requirements)
 [![Made with Swift](https://img.shields.io/badge/made%20with-Swift-orange)](https://www.swift.org)
 
+[![Download for macOS](https://img.shields.io/badge/Download_Latest_Release-macOS-black?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/rendinjast/fil/releases/latest)
+
 </div>
 
 ---
 
 ## Preview
-
-> **TODO:** replace the placeholder images in [`Assets/`](Assets) with real screenshots
-> of the app (⌘⇧4 on the open popover works great).
 
 <div align="center">
 <table>
@@ -57,11 +56,16 @@ ongoing game is never missed.
 ## Install
 
 Download the latest `Fil.app` from
-[Releases](https://github.com/rendinjast/fil/releases) and drag it into
+[Releases](https://github.com/rendinjast/fil/releases/latest) and drag it into
 `/Applications`.
 
 > The app is not notarized yet, so macOS may ask you to approve it the first time:
-> right-click → **Open**.
+> right-click → **Open**. If it still refuses to launch, remove the quarantine
+> flag:
+>
+> ```sh
+> xattr -dr com.apple.quarantine /Applications/Fil.app
+> ```
 
 ## Build from source
 

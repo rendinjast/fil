@@ -133,8 +133,6 @@ public struct LichessClient: Sendable {
         public let createdAt: Int
         public let white: GamePlayer
         public let black: GamePlayer
-        /// Which side this stream's player is, as Lichess tells it; left out for a spectator.
-        public let player: String?
         public let initialFen: String
         public let state: GameState
     }
@@ -194,7 +192,6 @@ public struct LichessClient: Sendable {
     public struct AIGame: Decodable, Equatable, Sendable {
         public let id: String
         public let fullId: String?
-        public let player: String?
         public let speed: String?
     }
 

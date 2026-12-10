@@ -268,6 +268,7 @@ private func makeSession(
 
     #expect(session.phase == .solved)
     #expect(session.isRevealingSolution == false)
+    #expect(session.revealedSolution)
 }
 
 @MainActor

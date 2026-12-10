@@ -97,10 +97,10 @@ struct LobbyView: View {
     // MARK: - Start a game
 
     private var startButtons: some View {
-        VStack(spacing: 6) {
-            startButton("Create lobby game", systemImage: "plus.circle", form: .open)
-            startButton("Challenge a friend", systemImage: "person.badge.plus", form: .friend)
-            startButton("Play against computer", systemImage: "cpu", form: .ai)
+        HStack(spacing: 6) {
+            startButton("Private", systemImage: "plus.circle", form: .open)
+            startButton("Computer", systemImage: "cpu", form: .ai)
+            startButton("Request friend", systemImage: "person.badge.plus", form: .friend)
         }
     }
 
@@ -109,6 +109,8 @@ struct LobbyView: View {
             self.form = self.form == form ? nil : form
         } label: {
             Label(title, systemImage: systemImage)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
         }
         .controlSize(.large)
@@ -244,7 +246,9 @@ struct LobbyView: View {
                     .textSelection(.enabled)
                 HStack {
                     Button("Copy link") {
-                        NSPasteboard.general.setString(challenge.url, forType: .string)
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        pasteboard.setString(challenge.url, forType: .string)
                     }
                     Spacer()
                     Button("Cancel") { games.cancel() }
@@ -414,18 +418,10 @@ struct LobbyView: View {
     private static let clockOptions = ["3+0", "3+2", "5+0", "5+3", "10+0", "10+5", "15+10", "30+0", "30+20"]
 
     private static let pools: [Pool] = [
-        Pool(id: "1+0", clock: "1+0", perf: "Bullet"),
-        Pool(id: "2+1", clock: "2+1", perf: "Bullet"),
-        Pool(id: "3+0", clock: "3+0", perf: "Blitz"),
-        Pool(id: "3+2", clock: "3+2", perf: "Blitz"),
-        Pool(id: "5+0", clock: "5+0", perf: "Blitz"),
-        Pool(id: "5+3", clock: "5+3", perf: "Blitz"),
         Pool(id: "10+0", clock: "10+0", perf: "Rapid"),
         Pool(id: "10+5", clock: "10+5", perf: "Rapid"),
         Pool(id: "15+10", clock: "15+10", perf: "Rapid"),
-        Pool(id: "30+0", clock: "30+0", perf: "Classical"),
-        Pool(id: "30+20", clock: "30+20", perf: "Classical"),
-        Pool(id: "custom", clock: nil, perf: nil)
+        Pool(id: "30+0", clock: "30+0", perf: "Classical")
     ]
 }
 

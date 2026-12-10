@@ -19,7 +19,6 @@ private func gameFullLine(
     status: String = "started",
     winner: String? = nil,
     initialFen: String = "startpos",
-    player: String? = nil,
     whiteID: String = "me",
     blackID: String = "you"
 ) -> String {
@@ -31,7 +30,6 @@ private func gameFullLine(
     var fields = """
     {"type":"gameFull","id":"\(gameID)","variant":{"key":"standard","name":"Standard"},"clock":{"initial":600000,"increment":5000},"speed":"rapid","perf":{"name":"Rapid"},"rated":true,"createdAt":1700000000000,"white":{"id":"\(whiteID)","name":"\(whiteID == "me" ? "Me" : whiteID)","rating":1500},"black":{"id":"\(blackID)","name":"\(blackID == "you" ? "You" : blackID)","rating":1400}
     """
-    if let player { fields += ",\"player\":\"\(player)\"" }
     fields += ",\"initialFen\":\"\(initialFen)\",\"state\":{\(state)}}"
     return fields
 }
@@ -313,16 +311,15 @@ private func isSeeking(_ state: GameSession.State) -> Bool {
         )
     )
 
-    // A gameStart without a color and no account id on file: only the gameFull "player" field
-    // knows which side this is.
-    session.connect(token: "lip_token", userID: nil)
+    // A gameStart without a color: the gameFull player ids tell which side this account is.
+    session.connect(token: "lip_token", userID: "rendinjast")
     events.send(#"{"type":"gameStart","game":{"gameId":"\#(gameID)","fullId":"\#(gameID)wxyz","isMyTurn":true}}"#)
-    game.send(gameFullLine(player: "black", whiteID: "rendinjast", blackID: "rendinjast"))
+    game.send(gameFullLine(whiteID: "stockfish", blackID: "rendinjast"))
     try await waitUntil { isPlaying(session.state) }
 
     guard case .playing(let playing) = session.state else { return }
     #expect(playing.myColor == .black)
-    #expect(playing.opponentName == "rendinjast")
+    #expect(playing.opponentName == "stockfish")
 
     // A move from the white side is the opponent's, not this account's.
     game.send(gameStateLine(moves: "e2e4"))
@@ -831,7 +828,8 @@ private func isSeeking(_ state: GameSession.State) -> Bool {
                     guard request.url?.path == "/api/challenge/ai" else {
                         return stubResponse(200, "{}", for: request)
                     }
-                    return stubResponse(201, #"{"id":"\#(gameID)","fullId":"\#(gameID)wxyz","player":"black"}"#, for: request)
+                    // The reply's "player" is the side to move, which is white in a new game.
+                    return stubResponse(201, #"{"id":"\#(gameID)","fullId":"\#(gameID)wxyz","player":"white"}"#, for: request)
                 }
             )
         )
@@ -841,7 +839,8 @@ private func isSeeking(_ state: GameSession.State) -> Bool {
     session.challengeAI(level: 3, timeControl: TimeControl(pool: "10+0")!)
 
     try await waitUntil { recorder.requests.contains { $0.url?.path == gamePath } }
-    game.send(gameFullLine())
+    // The account is black here: the reply's turn color must not be taken as its side.
+    game.send(gameFullLine(whiteID: "stockfish", blackID: "me"))
     try await waitUntil { isPlaying(session.state) }
 
     let request = try #require(recorder.requests.first { $0.url?.path == "/api/challenge/ai" })

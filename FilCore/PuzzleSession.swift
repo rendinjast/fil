@@ -52,7 +52,8 @@ public final class PuzzleSession {
     private var currentScope: PuzzleScope = .mix
     private var resultSubmitted = false
     private var madeMistake = false
-    private var revealedSolution = false
+    /// True once the solution was shown, so the view keeps the puzzle for review instead of advancing.
+    public private(set) var revealedSolution = false
     /// Every position of this attempt, from the start of the puzzle to the latest move.
     private var history: [PuzzleGame] = []
     /// The position on screen. The last one is the live position.
