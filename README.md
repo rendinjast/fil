@@ -21,10 +21,10 @@ Play on Lichess and solve puzzles without ever leaving what you were doing.
 ## Preview
 
 <div align="center">
-<table>
+<table width="100%">
   <tr>
-    <td><img src="Assets/screenshot-games.png" alt="Games" width="280"></td>
-    <td><img src="Assets/screenshot-puzzle.png" alt="Puzzles" width="280"></td>
+    <td><img src="Assets/screenshot-games.png" alt="Games" width="100%"></td>
+    <td><img src="Assets/screenshot-puzzle.png" alt="Puzzles" width="100%"></td>
   </tr>
   <tr>
     <td align="center"><sub>Play live games from the menu bar</sub></td>
